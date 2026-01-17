@@ -51,7 +51,7 @@ func NewMux(ctx context.Context, svc *recomendation.Service) http.Handler {
 			case errors.Is(err, recomendation.ErrBudgetOutOfBounds):
 				w.WriteHeader(http.StatusBadRequest)
 			default:
-				slogctx.From(ctx).Error("unhandled error", err)
+				slogctx.From(ctx).Error("unhandled error", "err", err)
 				w.WriteHeader(http.StatusInternalServerError)
 			}
 			return

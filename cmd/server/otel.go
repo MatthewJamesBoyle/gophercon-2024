@@ -3,13 +3,14 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
+
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/exporters/jaeger"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
-	"log"
 )
 
 func setupOTelSDK(ctx context.Context) (shutdown func(context.Context) error, err error) {
@@ -34,7 +35,7 @@ func setupOTelSDK(ctx context.Context) (shutdown func(context.Context) error, er
 	otel.SetTextMapPropagator(prop)
 
 	// Set up trace provider.
-	tracerProvider, err := newTraceProvider()
+	tracerProvider, err := newTraceProvider(ctx)
 	if err != nil {
 		handleErr(err)
 		return
@@ -52,9 +53,10 @@ func newPropagator() propagation.TextMapPropagator {
 	)
 }
 
-func newTraceProvider() (*trace.TracerProvider, error) {
-
-	exporter, err := jaeger.New(jaeger.WithCollectorEndpoint())
+func newTraceProvider(ctx context.Context) (*trace.TracerProvider, error) {
+	// Use OTLP HTTP exporter (Jaeger natively supports OTLP)
+	// Configure via OTEL_EXPORTER_OTLP_ENDPOINT env var (defaults to localhost:4318)
+	exporter, err := otlptracehttp.New(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
